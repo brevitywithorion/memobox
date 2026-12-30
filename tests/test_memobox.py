@@ -1040,3 +1040,69 @@ def test_store_data_directories_cannot_be_symlinks(tmp_path: Path) -> None:
 
     with pytest.raises(MemoBoxStoreError, match="Store directory must not be a symlink"):
         store.initialize()
+
+
+@pytest.mark.parametrize(
+    "ids",
+    [
+        ["task-1", "task-2", "task-3"],
+        ["task-3", "task-2", "task-1"],
+        ["task-2", "task-1", "task-3", "task-1", "task-2"],
+    ],
+    ids=["original", "reversed", "duplicate"],
+)
+@pytest.mark.parametrize("archive", [True, False], ids=["archive", "keep"])
+def test_curate_merge_aggregates_importance_and_confidence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], ids: list[str], archive: bool
+) -> None:
+    store = JsonMemoBoxStore(tmp_path / "fictional-store")
+    for number, importance, confidence in [
+        (1, "critical", 0.9),
+        (2, "low", 0.0),
+        (3, "normal", 0.4),
+    ]:
+        store.add_mail(make_mail(
+            number,
+            project="fictional-project",
+            importance=importance,
+            confidence=confidence,
+            context=f"Fictional note {number}: 测试 😀",
+        ))
+    store.add_mail(make_mail(4, importance="high", confidence=1.0))
+    unrelated = store.open_mail("task-4").to_dict()
+    args = [
+        "--store", str(store.root), "curate", "merge", *ids,
+        "--subject", "Fictional merged memory", "--summary", "Three fictional notes.", "--json",
+    ]
+    if not archive:
+        args.append("--no-archive-sources")
+
+    before = {p.relative_to(store.root): p.read_bytes() for p in store.root.rglob("*") if p.is_file()}
+    assert main([*args, "--dry-run"]) == 0
+    preview = json.loads(capsys.readouterr().out)
+    unique_ids = list(dict.fromkeys(ids))
+    assert preview["dry_run"] is True
+    assert preview["source_ids"] == unique_ids
+    assert preview["archive_ids"] == (unique_ids if archive else [])
+    assert {p.relative_to(store.root): p.read_bytes() for p in store.root.rglob("*") if p.is_file()} == before
+
+    assert main(args) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["source_ids"] == unique_ids
+    assert payload["archived_sources"] is archive
+    reloaded = JsonMemoBoxStore(store.root)
+    merged = reloaded.open_mail(payload["merged_id"])
+    assert merged.importance == "critical"
+    assert merged.confidence == 0.0
+    entry = reloaded.get_index_entry(merged.id)
+    assert entry is not None
+    assert entry.importance == "critical"
+    assert entry.confidence == 0.0
+    for number in (1, 2, 3):
+        source = reloaded.open_mail(f"task-{number}")
+        assert source.status == ("archived" if archive else "inbox")
+        assert reloaded.get_index_entry(source.id).status == source.status
+    assert reloaded.open_mail("task-4").to_dict() == unrelated
+    assert len(reloaded.list_index()) == 5
+    index = (store.root / "index.json").read_text(encoding="utf-8")
+    assert "Fictional note" not in index
