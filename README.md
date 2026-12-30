@@ -397,6 +397,16 @@ memobox --store .memobox status <id> stale
 memobox --store .memobox status <id> pinned
 ```
 
+`memobox curate duplicates` 按记忆的原始项目和规范化后的主题分组。项目必须完全相同，包括大小写和空格。主题会转换为小写，连字符和下划线会替换为空格，连续空白会合并为一个空格，首尾空白会被移除。其他标点符号会保留。
+
+例如，在虚构项目 `demo` 中：
+
+- `Release_notes`、` RELEASE-notes `（首尾带空格）和 `release  NOTES`（中间有两个空格）会归为同一组。
+- `demo` 中的 `release.notes` 不属于该组。
+- `Demo` 或 `other-demo` 中的 `Release notes` 不属于该组。
+
+只有筛选后仍至少包含两条记忆的分组才会列出。此命令只列出可能重复的记忆供检查，不会合并或修改这些记忆。
+
 默认情况下，重复检查包含已归档的记忆。加上 `--exclude-archived` 后，先排除已归档的记忆，再列出仍有至少两条记忆的分组。`inbox`、`pinned`、`stale` 和 `needs_review` 状态的记忆仍参与检查。
 
 在合并命令中加上 `--dry-run --json`，可以预览按首次出现顺序去重的来源 ID、项目、工作区、团队、复查日期和待归档的 ID。省略 `--json` 可查看文本预览。未指定的项目、工作区和团队沿用第一条来源记忆的值，显式传入空字符串则清空对应字段。使用 `--no-archive-sources` 时，待归档列表为空。预览不会创建记忆或生成新 ID，也不会修改来源记忆。

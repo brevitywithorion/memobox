@@ -395,6 +395,16 @@ memobox --store .memobox status <id> stale
 memobox --store .memobox status <id> pinned
 ```
 
+`memobox curate duplicates` groups entries by their original project and normalized subject. The project must match exactly, including case and spacing. For the subject, the command lowercases the text, replaces hyphens and underscores with spaces, and collapses repeated whitespace, removing leading and trailing whitespace. Other punctuation is preserved.
+
+For example, in the fictional project `demo`:
+
+- `Release_notes`, ` RELEASE-notes ` (with leading and trailing spaces), and `release  NOTES` (with two spaces) are grouped together.
+- `release.notes` in `demo` is not part of that group.
+- `Release notes` in `Demo` or `other-demo` is not part of that group.
+
+A group is listed only if at least two entries remain after filtering. This command only lists possible duplicates for review; it does not merge or change them.
+
 By default, duplicate reviews include archived entries. With `--exclude-archived`, a group appears only if at least two entries remain after skipping archived ones. Inbox, pinned, stale and needs_review entries still count.
 
 Add `--dry-run --json` to the merge command to preview the unique source IDs in first-seen order, project, workspace, team, review date and IDs to archive. Omit `--json` for text. The first source supplies any scope you do not specify. An explicit empty string clears that field. With `--no-archive-sources`, the archive list is empty. The preview creates no memory or ID and leaves the sources unchanged.
