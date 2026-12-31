@@ -438,6 +438,10 @@ Add `--dry-run --json` to the merge command to preview the unique source IDs in 
 
 Unlike the first-source scope fields (`project`, `workspace`, and `team`), `curate merge` sets `importance` to the highest source rank and `confidence` to the lowest source value regardless of source order, and preserves `0.0` confidence rather than treating it as missing (covered by the `#39`/`#41` regression tests). For example, merging fictional sources with `critical`/`0.92`, `low`/`0.0`, and `high`/`0.67` in any order produces `critical`/`0.0`.
 
+`curate merge` treats a single valid source ID, or repeated copies of that same ID, as one distinct source. For example, both `curate merge demo-a` and `curate merge demo-a demo-a` (with the required `--subject` and `--summary`) create a new memory containing the content of fictional record `demo-a` and archive `demo-a` by default. In contrast, `curate merge demo-a demo-b` combines two distinct source records and archives both by default.
+
+Add `--dry-run` to preview a single-source merge without creating a record or changing any existing records. For example, `memobox --store .memobox curate merge demo-a demo-a --subject "Reviewed memory" --summary "Preview of one source." --dry-run --json` lists only `demo-a` in `source_ids` and `archive_ids`. To perform the merge while keeping the source unarchived, use `--no-archive-sources` instead; the preview reports an empty archive list when both options are combined.
+
 The optional `--valid-until` sets a review date for the merged memory. Use an ISO 8601 date or a datetime with a time zone. If you omit it, the merged memory has no deadline, even if its sources do. The date does not change access or status or schedule a review.
 
 ## Claude Code / Codex Plugin

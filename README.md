@@ -440,6 +440,10 @@ memobox --store .memobox status <id> pinned
 
 与沿用第一条来源记忆的范围字段（`project`、`workspace` 和 `team`）不同，`curate merge` 会取来源记忆中最高的 `importance` 等级和最低的 `confidence` 值，且不受来源顺序影响，并将 `0.0` 置信度保留为零值而非视作缺失（已有 `#39`/`#41` 回归测试覆盖）。例如，按任意顺序合并虚构示例 `critical`/`0.92`、`low`/`0.0` 和 `high`/`0.67`，结果始终为 `critical`/`0.0`。
 
+`curate merge` 将单个有效来源 ID 或同一 ID 的多次重复视为一个不同的来源。例如，`curate merge demo-a` 和 `curate merge demo-a demo-a`（均需提供必填的 `--subject` 和 `--summary`）都会创建一条包含虚构记录 `demo-a` 内容的新记忆，并默认归档 `demo-a`。相比之下，`curate merge demo-a demo-b` 会合并两条不同的来源记录，并默认归档这两条记录。
+
+加上 `--dry-run` 可以预览单来源合并，而不会创建记录或修改任何现有记录。例如，`memobox --store .memobox curate merge demo-a demo-a --subject "Reviewed memory" --summary "Preview of one source." --dry-run --json` 的 `source_ids` 和 `archive_ids` 中都只有 `demo-a`。若要执行合并并保留来源、不将其归档，请改用 `--no-archive-sources`；同时使用这两个选项时，预览中的待归档列表为空。
+
 可选参数 `--valid-until` 用于设置合并后记忆的复查日期。可填写 ISO 8601 日期或带时区的日期时间。省略时，即使来源记忆有复查日期，合并后的记忆也不会继承。该日期不会更改访问权限或状态，也不会自动安排复查。
 
 ## Claude Code / Codex Plugin
