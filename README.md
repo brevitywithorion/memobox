@@ -440,6 +440,10 @@ memobox --store .memobox status <id> pinned
 
 与沿用第一条来源记忆的范围字段（`project`、`workspace` 和 `team`）不同，`curate merge` 会取来源记忆中最高的 `importance` 等级和最低的 `confidence` 值，且不受来源顺序影响，并将 `0.0` 置信度保留为零值而非视作缺失（已有 `#39`/`#41` 回归测试覆盖）。例如，按任意顺序合并虚构示例 `critical`/`0.92`、`low`/`0.0` 和 `high`/`0.67`，结果始终为 `critical`/`0.0`。
 
+合并后的 `tags` 首先包含显式传入的 `--tags` 值，然后按来源顺序依次包含各来源的标签，最后是 `merged` 标记。重复标签保留首次出现的位置。如果显式标签或某个来源中已经有 `merged`，它会保留在首次出现的位置。合并后的 `participants` 同样按各参与者在来源中首次出现的顺序排列。
+
+例如，假设虚构来源 `task-1` 的标签为 `one, merged, shared`，参与者为 `Ari, Bo`；`task-2` 的标签为 `two, shared`，参与者为 `Cy, Bo`。使用 `--tags "shared,extra,shared"` 合并 `task-1 task-2` 后，标签为 `shared, extra, one, merged, two`，参与者为 `Ari, Bo, Cy`。将顺序反转为 `task-2 task-1` 后，标签为 `shared, extra, two, one, merged`，参与者为 `Cy, Bo, Ari`。使用 `task-1 task-2 task-1` 的结果与 `task-1 task-2` 相同：重复的来源 ID 不会引入重复的标签或参与者。
+
 可选参数 `--valid-until` 用于设置合并后记忆的复查日期。可填写 ISO 8601 日期或带时区的日期时间。省略时，即使来源记忆有复查日期，合并后的记忆也不会继承。该日期不会更改访问权限或状态，也不会自动安排复查。
 
 ## Claude Code / Codex Plugin

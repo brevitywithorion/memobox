@@ -438,6 +438,10 @@ Add `--dry-run --json` to the merge command to preview the unique source IDs in 
 
 Unlike the first-source scope fields (`project`, `workspace`, and `team`), `curate merge` sets `importance` to the highest source rank and `confidence` to the lowest source value regardless of source order, and preserves `0.0` confidence rather than treating it as missing (covered by the `#39`/`#41` regression tests). For example, merging fictional sources with `critical`/`0.92`, `low`/`0.0`, and `high`/`0.67` in any order produces `critical`/`0.0`.
 
+Merged `tags` start with the explicit `--tags` values, followed by the tags of each source in source order, and finally the `merged` marker. Duplicate tags keep their first position. If `merged` is already present in the explicit tags or a source, it stays where it first appears. Merged `participants` likewise preserve the order in which each participant first appears across the sources.
+
+For example, suppose fictional source `task-1` has tags `one, merged, shared` and participants `Ari, Bo`, while `task-2` has tags `two, shared` and participants `Cy, Bo`. Merging `task-1 task-2` with `--tags "shared,extra,shared"` produces tags `shared, extra, one, merged, two` and participants `Ari, Bo, Cy`. Reversing the sources to `task-2 task-1` produces tags `shared, extra, two, one, merged` and participants `Cy, Bo, Ari`. Using `task-1 task-2 task-1` gives the same result as `task-1 task-2`: repeated source IDs do not introduce duplicate tags or participants.
+
 The optional `--valid-until` sets a review date for the merged memory. Use an ISO 8601 date or a datetime with a time zone. If you omit it, the merged memory has no deadline, even if its sources do. The date does not change access or status or schedule a review.
 
 ## Claude Code / Codex Plugin
