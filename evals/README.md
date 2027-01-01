@@ -94,6 +94,64 @@ That group reports an opened rate of 2/3 and a reuse rate of 1/3. The
 legacy run contributes to both rates because of the mapping above, even
 though opening was not separately observed for it.
 
+## Use a custom task list
+
+To evaluate a separate set of tasks without changing `evals/tasks.json`, create
+`work/custom-tasks.json` from the repository root. The following tasks and all
+values recorded below are synthetic examples only, not real measurements:
+
+```json
+[
+  {
+    "id": "synthetic-find-readme",
+    "prompt": "Identify the project's top-level documentation file.",
+    "required_facts": ["The project documentation starts in README.md."],
+    "evidence": ["README.md"]
+  },
+  {
+    "id": "synthetic-find-evals",
+    "prompt": "Identify where the evaluation tasks are defined by default.",
+    "required_facts": ["The default tasks are in evals/tasks.json."],
+    "evidence": ["evals/README.md"]
+  }
+]
+```
+
+The file is a JSON array. Each task must have a unique, non-empty `id`. Pass the
+same custom path to both the recorder and the summarizer:
+
+```bash
+mkdir -p work
+python3 evals/record.py work/custom-results.jsonl \
+  --tasks work/custom-tasks.json \
+  --run-id synthetic-find-readme-A \
+  --task-id synthetic-find-readme \
+  --group A \
+  --correctness 1 \
+  --evidence-seconds 100 \
+  --investigation-commands 10 \
+  --context-units 1800 \
+  --context-unit tokens \
+  --stale-memory-misuses 0 \
+  --maintenance-seconds 0 \
+  --notes "Synthetic example only; not a real measurement."
+
+python3 evals/summarize.py work/custom-results.jsonl \
+  --tasks work/custom-tasks.json --json
+```
+
+This records only the first run. Before running the summarizer, repeat the
+recording command for groups A, B and C of both `synthetic-find-readme` and
+`synthetic-find-evals`, using a different `--run-id` each time. For a real
+evaluation, replace these invented values with measurements from completed runs.
+
+Every task must have equal paired A/B/C runs: each of the three groups needs at
+least one run, and the same number of runs as the other two groups. The recorder
+rejects a `--task-id` that is not in the selected task file. The summarizer
+rejects unknown task IDs, tasks with no records, and tasks missing a group or
+having unequal group counts. These validation errors exit with status `2`.
+Omitting `--tasks` from either command uses the default `evals/tasks.json`.
+
 ## Summarize
 
 ```bash
